@@ -1,0 +1,31 @@
+{
+  "totalResultsAvailable": 2,
+  "totalResultsReturned": 2,
+  "firstResultsPosition": 1,
+  "request": { "query": "テスト酒" },
+  "hits": [
+    {
+      "index": 1,
+      "name": "テスト酒 純米吟醸 720ml",
+      "description": "山田錦を50％まで磨いた純米吟醸。<br>日本酒度：＋３　酸度：1.4<br />すっきり辛口 &amp; 香り穏やか",
+      "headLine": "ギフトに",
+      "url": "https://store.shopping.yahoo.co.jp/example-shop/test-1.html",
+      "image": {
+        "small": "https://item-shopping.c.yimg.jp/i/c/example-shop_test-1",
+        "medium": "https://item-shopping.c.yimg.jp/i/g/example-shop_test-1"
+      },
+      "seller": { "sellerId": "example-shop", "name": "テスト酒店" },
+      "price": 1650
+    },
+    {
+      "index": 2,
+      "name": "テスト酒 大吟醸",
+      "description": "",
+      "headLine": "",
+      "url": "https://store.shopping.yahoo.co.jp/another-shop/test-2.html",
+      "image": {},
+      "seller": { "sellerId": "another-shop", "name": "別のお店" },
+      "price": null
+    }
+  ]
+}

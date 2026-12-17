@@ -52,6 +52,15 @@ test('estimateTaste falls back to sake keywords', () => {
   assert.ok(estimateTaste('sake', '濃醇旨口').y > 50);
 });
 
+test('estimateTaste treats katakana スッキリ like すっきり', () => {
+  const { y } = estimateTaste('sake', 'スッキリとした味わい');
+  assert.ok(y !== null && y < 50, `y=${y}`);
+});
+
+test('estimateTaste ignores 非公開 sake numbers', () => {
+  assert.deepEqual(estimateTaste('sake', '■日本酒度：非公開\n■酸度：非公開'), { x: null, y: null });
+});
+
 test('estimateTaste reads wine keywords', () => {
   assert.ok(estimateTaste('wine', 'やや辛口の白').x > 50);
   assert.ok(estimateTaste('wine', 'フルボディの赤').y > 50);

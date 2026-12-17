@@ -4,14 +4,10 @@ import { getDrink, putDrink, putTasting } from '../db.js';
 import { append, h, safeUrl } from '../dom.js';
 import { createDrink, createTasting } from '../model.js';
 import { estimateTaste } from '../taste.js';
+import { mountSearch } from './searchBox.js';
 import { tastingFields } from './tastingFields.js';
 
-const SHOP_LABEL = { rakuten: '楽天市場', yahoo: 'Yahoo!ショッピング' };
-
-// 商品検索の差し込み口（Task 9 で実装）
-function mountSearch(containerEl) {
-  containerEl.replaceChildren(h('p', { class: 'muted' }, '商品検索（準備中）'));
-}
+const SHOP_LABEL = { yahoo: 'Yahoo!ショッピング' };
 
 export async function renderDrinkForm(container, ctx, { category, drinkId }) {
   const existing = drinkId ? await getDrink(ctx.db, drinkId) : null;
@@ -89,7 +85,7 @@ export async function renderDrinkForm(container, ctx, { category, drinkId }) {
     state.shopName = item.shopName ?? null;
     paintShop();
     applyEstimate(true);
-  });
+  }, { initialKeyword: existing?.name ?? '' });
 
   const tasting = existing ? null : tastingFields(ctx);
   const error = h('p', { class: 'error', role: 'alert' });

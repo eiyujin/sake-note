@@ -1,0 +1,6 @@
+# Cloudflare Workers（無料プラン）の設定。公開: npx wrangler deploy（このフォルダで）
+# Yahoo! の Client ID は npx wrangler secret put YAHOO_CLIENT_ID で登録する（ファイルには書かない）
+name = "sake-note-search"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
