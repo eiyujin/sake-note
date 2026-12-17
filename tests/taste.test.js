@@ -6,7 +6,7 @@ const near = (actual, expected, tol, msg) =>
   assert.ok(Math.abs(actual - expected) <= tol, `${msg ?? ''} expected ${expected}±${tol}, got ${actual}`);
 
 test('RICH_ACID_COEF is the value the user chose', () => {
-  assert.equal(RICH_ACID_COEF, 1.18);
+  assert.equal(RICH_ACID_COEF, 1.88);
 });
 
 test('parseSakeNumbers reads full-width digits and plus sign', () => {
