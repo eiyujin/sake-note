@@ -74,6 +74,9 @@ async function start() {
   };
   window.addEventListener('hashchange', () => route(ctx));
   navigator.storage?.persist?.().catch(() => {});
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service Worker を登録できませんでした', err));
+  }
   route(ctx);
 }
 
