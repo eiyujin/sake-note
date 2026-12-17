@@ -34,24 +34,31 @@ function objectUrl(blob) {
   return url;
 }
 
+let routeToken = 0;
+
+// 画面は裏で組み立て、最新の画面切り替えのものだけを表示する（タブを素早く押しても画面が重ならない）
 async function route(ctx) {
-  objectUrls.forEach((u) => URL.revokeObjectURL(u));
+  const token = ++routeToken;
+  const previousUrls = objectUrls;
   objectUrls = [];
   const hash = location.hash || '#/sake';
   const match = ROUTES.map(([re, fn]) => [hash.match(re), fn]).find(([m]) => m);
-  view.replaceChildren();
-  window.scrollTo(0, 0);
   if (!match) {
     location.replace('#/sake');
     return;
   }
   const [m, fn] = match;
+  const next = document.createElement('div');
   try {
-    await fn(view, ctx, m.slice(1).map(decodeURIComponent));
+    await fn(next, ctx, m.slice(1).map(decodeURIComponent));
   } catch (err) {
     console.error(err);
-    view.replaceChildren(h('p', { class: 'error' }, `表示できませんでした: ${err.message}`));
+    next.replaceChildren(h('p', { class: 'error' }, `表示できませんでした: ${err.message}`));
   }
+  if (token !== routeToken) return; // もっと新しい画面切り替えが始まっている
+  view.replaceChildren(...next.childNodes);
+  window.scrollTo(0, 0);
+  previousUrls.forEach((u) => URL.revokeObjectURL(u));
   updateBackupBanner(ctx);
 }
 

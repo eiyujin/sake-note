@@ -27,6 +27,32 @@ test('parseSakeNumbers takes the midpoint of a range', () => {
   assert.deepEqual(parseSakeNumbers('日本酒度 +3〜+5 酸度 1.2〜1.4'), { smv: 4, acidity: 1.3 });
 });
 
+test('parseSakeNumbers reads ±0 as zero', () => {
+  assert.deepEqual(parseSakeNumbers('日本酒度：±0　酸度：1.5'), { smv: 0, acidity: 1.5 });
+});
+
+test('parseSakeNumbers reads bracketed labels', () => {
+  assert.deepEqual(parseSakeNumbers('【日本酒度】+3　【酸度】1.4'), { smv: 3, acidity: 1.4 });
+  assert.deepEqual(parseSakeNumbers('「日本酒度」-2 「酸度」1.6'), { smv: -2, acidity: 1.6 });
+});
+
+test('parseSakeNumbers skips a parenthesised aside after the label', () => {
+  assert.deepEqual(parseSakeNumbers('日本酒度(SMV)：+3 酸度（総酸）：1.2'), { smv: 3, acidity: 1.2 });
+});
+
+test('parseSakeNumbers reads katakana ー before a digit as minus', () => {
+  assert.deepEqual(parseSakeNumbers('日本酒度：ー2　酸度：1.4'), { smv: -2, acidity: 1.4 });
+});
+
+test('parseSakeNumbers allows 約 before the number', () => {
+  assert.deepEqual(parseSakeNumbers('日本酒度：約+3 酸度：約1.3'), { smv: 3, acidity: 1.3 });
+});
+
+test('parseSakeNumbers reads the combined 日本酒度／酸度 form', () => {
+  assert.deepEqual(parseSakeNumbers('日本酒度／酸度：+3／1.4'), { smv: 3, acidity: 1.4 });
+  assert.deepEqual(parseSakeNumbers('日本酒度・酸度 -1・1.6'), { smv: -1, acidity: 1.6 });
+});
+
 test('parseSakeNumbers does not mistake アミノ酸度 for 酸度', () => {
   assert.deepEqual(parseSakeNumbers('日本酒度+2 アミノ酸度1.0 酸度1.5'), { smv: 2, acidity: 1.5 });
   assert.deepEqual(parseSakeNumbers('日本酒度+2 アミノ酸度1.0'), { smv: 2, acidity: null });

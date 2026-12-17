@@ -5,6 +5,7 @@ import { resizeImage } from '../photo.js';
 export function tastingFields(ctx, initial = {}) {
   let rating = initial.rating ?? null;
   let photo = initial.photo ?? null;
+  let pendingPhoto = Promise.resolve(); // 写真の縮小中に保存されても待てるようにする
 
   const preview = h('div');
   const showPhoto = () => {
@@ -20,17 +21,14 @@ export function tastingFields(ctx, initial = {}) {
   const fileInput = h('input', {
     type: 'file',
     accept: 'image/*',
-    onchange: async () => {
+    onchange: () => {
       const file = fileInput.files[0];
       if (!file) return;
       photoStatus.textContent = '写真を縮小しています…';
-      try {
-        photo = await resizeImage(file);
-        photoStatus.textContent = '';
-      } catch (err) {
-        photoStatus.textContent = `写真を読み込めませんでした: ${err.message}`;
-      }
-      showPhoto();
+      pendingPhoto = resizeImage(file).then(
+        (blob) => { photo = blob; photoStatus.textContent = ''; },
+        (err) => { photoStatus.textContent = `写真を読み込めませんでした: ${err.message}`; },
+      ).then(showPhoto);
     },
   });
   showPhoto();
@@ -68,14 +66,17 @@ export function tastingFields(ctx, initial = {}) {
 
   return {
     element,
-    values: () => ({
-      rating,
-      photo,
-      date: date.value,
-      place: place.value.trim(),
-      food: food.value.trim(),
-      companions: companions.value.trim(),
-      memo: memo.value.trim(),
-    }),
+    values: async () => {
+      await pendingPhoto;
+      return {
+        rating,
+        photo,
+        date: date.value,
+        place: place.value.trim(),
+        food: food.value.trim(),
+        companions: companions.value.trim(),
+        memo: memo.value.trim(),
+      };
+    },
   };
 }

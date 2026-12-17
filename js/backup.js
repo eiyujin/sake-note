@@ -72,6 +72,12 @@ export async function mergeBackup(db, { drinks, tastings }) {
   return { addedDrinks, addedTastings, skipped };
 }
 
+// Android Chrome の共有は .json を受け付けないため、中身は JSON のまま .txt（text/plain）にする
+export function backupFile(text, date = new Date()) {
+  const stamp = date.toLocaleDateString('sv-SE').replaceAll('-', '');
+  return new File([text], `osake-log-${stamp}.txt`, { type: 'text/plain' });
+}
+
 export function needsBackupReminder(lastBackupAt, now, hasData, days = 14) {
   if (!hasData) return false;
   if (lastBackupAt == null) return true;

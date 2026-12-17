@@ -90,8 +90,22 @@ export async function renderDrinkForm(container, ctx, { category, drinkId }) {
   const tasting = existing ? null : tastingFields(ctx);
   const error = h('p', { class: 'error', role: 'alert' });
 
+  let saving = false; // 保存ボタンの二重押しで二重登録しない
   const save = async (e) => {
     e.preventDefault();
+    if (saving) return;
+    saving = true;
+    const submit = e.currentTarget.querySelector('button[type=submit]');
+    submit.disabled = true;
+    try {
+      await doSave();
+    } finally {
+      saving = false;
+      submit.disabled = false;
+    }
+  };
+
+  const doSave = async () => {
     error.textContent = '';
     const urlText = shopUrl.value.trim();
     if (urlText && !safeUrl(urlText)) {
@@ -116,7 +130,7 @@ export async function renderDrinkForm(container, ctx, { category, drinkId }) {
         tasteManual: state.tasteManual,
       });
       let newTasting = null;
-      if (tasting) newTasting = createTasting({ drinkId: drink.id, ...tasting.values() });
+      if (tasting) newTasting = createTasting({ drinkId: drink.id, ...(await tasting.values()) });
       await putDrink(ctx.db, drink);
       if (newTasting) await putTasting(ctx.db, newTasting);
       ctx.navigate(`#/drink/${drink.id}`);

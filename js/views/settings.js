@@ -1,5 +1,5 @@
 // 設定: バックアップの書き出し・読み込み、データ保護の状態
-import { mergeBackup, needsBackupReminder, parseBackup, serializeBackup } from '../backup.js';
+import { backupFile, mergeBackup, needsBackupReminder, parseBackup, serializeBackup } from '../backup.js';
 import { getAllData, getMeta, setMeta } from '../db.js';
 import { append, h } from '../dom.js';
 
@@ -14,38 +14,45 @@ export async function renderSettings(container, ctx) {
   const status = h('p', { role: 'status' });
   const lastText = h('span', {}, last ? new Date(last).toLocaleString('ja-JP') : 'まだありません');
 
-  const exportBackup = async (e) => {
+  // バックアップは2段階: まずファイルを作り、次のタップで共有する。
+  // 写真が多いと作成に時間がかかり、そのあと share() を呼ぶと「操作から時間が経った」として拒否されるため。
+  const actions = h('div', { class: 'row' });
+  const markDone = async (message) => {
+    const now = Date.now();
+    await setMeta(ctx.db, LAST_BACKUP, now);
+    lastText.textContent = new Date(now).toLocaleString('ja-JP');
+    status.textContent = message;
+    updateBackupBanner(ctx);
+  };
+  const download = async (file) => {
+    const a = h('a', { href: URL.createObjectURL(file), download: file.name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    await markDone(`バックアップ（${file.name}）をダウンロードしました。Google ドライブなどスマホの外にも保存しておくと安心です。`);
+  };
+  const share = async (file) => {
+    try {
+      await navigator.share({ files: [file], title: 'お酒記録のバックアップ' });
+      await markDone('バックアップを共有しました。Google ドライブなどスマホの外に保存しておくと安心です。');
+    } catch (err) {
+      status.textContent = err.name === 'AbortError'
+        ? '共有を取り消しました。'
+        : `共有できませんでした（${err.message}）。「ダウンロード」をお試しください。`;
+    }
+  };
+
+  const createBackup = async (e) => {
     const button = e.currentTarget;
     button.disabled = true;
     status.textContent = 'バックアップを作っています…';
     try {
-      const text = await serializeBackup(await getAllData(ctx.db));
-      const stamp = new Date().toLocaleDateString('sv-SE').replaceAll('-', '');
-      const file = new File([text], `osake-log-${stamp}.json`, { type: 'application/json' });
-      let shared = false;
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: 'お酒記録のバックアップ' });
-          shared = true;
-        } catch (err) {
-          if (err.name === 'AbortError') {
-            status.textContent = '共有を取り消しました。';
-            return;
-          }
-        }
-      }
-      if (!shared) {
-        const a = h('a', { href: URL.createObjectURL(file), download: file.name });
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      }
-      const now = Date.now();
-      await setMeta(ctx.db, LAST_BACKUP, now);
-      lastText.textContent = new Date(now).toLocaleString('ja-JP');
-      status.textContent = shared
-        ? 'バックアップを共有しました。Google ドライブなどスマホの外に保存しておくと安心です。'
-        : `バックアップ（${file.name}）をダウンロードしました。Google ドライブなどスマホの外にも保存しておくと安心です。`;
-      updateBackupBanner(ctx);
+      const file = backupFile(await serializeBackup(await getAllData(ctx.db)));
+      const canShare = navigator.canShare?.({ files: [file] }) ?? false;
+      status.textContent = `バックアップ（${file.name}、${Math.ceil(file.size / 1024).toLocaleString('ja-JP')} KB）ができました。保存先を選んでください。`;
+      actions.replaceChildren(
+        canShare && h('button', { type: 'button', class: 'primary', onclick: () => share(file) }, '共有する（Google ドライブなど）'),
+        h('button', { type: 'button', onclick: () => download(file) }, 'ダウンロード'),
+      );
     } catch (err) {
       status.textContent = `バックアップを作れませんでした: ${err.message}`;
     } finally {
@@ -55,7 +62,7 @@ export async function renderSettings(container, ctx) {
 
   const fileInput = h('input', {
     type: 'file',
-    accept: 'application/json,.json',
+    accept: '.txt,text/plain,.json,application/json',
     onchange: async () => {
       const file = fileInput.files[0];
       if (!file) return;
@@ -80,8 +87,9 @@ export async function renderSettings(container, ctx) {
       h('p', { class: 'muted' }, `記録はこのスマホのブラウザの中にだけ保存されています（お酒 ${drinks.length} 件・飲んだ記録 ${tastings.length} 件）。機種変更やデータ消去に備えて、ときどき書き出して Google ドライブなどに保存してください。`),
       h('p', {}, '最後のバックアップ: ', lastText),
       h('div', { class: 'row' },
-        h('button', { type: 'button', class: 'primary', onclick: exportBackup }, 'バックアップを書き出す'),
+        h('button', { type: 'button', class: 'primary', onclick: createBackup }, 'バックアップを作る'),
       ),
+      actions,
       h('h2', {}, 'バックアップを読み込む'),
       h('p', { class: 'muted' }, '今あるデータに追加します（置き換えはしません）。同じ記録は二重になりません。'),
       h('label', { class: 'field' }, 'バックアップファイルを選ぶ', fileInput),

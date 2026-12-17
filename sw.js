@@ -1,7 +1,7 @@
 // Service Worker: アプリ本体をキャッシュしてオフラインでも開けるようにする。
 // 本体はキャッシュをすぐ返しつつ裏で最新を取りに行く（次回起動で更新が反映される）。
 // 他サイト（商品検索API など）へのリクエストには触れない。
-const CACHE = 'osake-v1';
+const CACHE = 'osake-v2';
 const FILES = [
   './',
   'index.html',
@@ -48,7 +48,8 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const cached = await cache.match(request, { ignoreSearch: true });
-      const fresh = fetch(request)
+      // ブラウザの HTTP キャッシュ（GitHub Pages は10分）を通さず、新旧のファイルが混ざらないようにする
+      const fresh = fetch(request, { cache: 'no-cache' })
         .then((res) => {
           if (res.ok) cache.put(request, res.clone());
           return res;

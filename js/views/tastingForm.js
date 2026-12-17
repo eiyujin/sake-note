@@ -16,15 +16,23 @@ export async function renderTastingForm(container, ctx, { drinkId, tastingId }) 
   const fields = tastingFields(ctx, existing ?? {});
   const error = h('p', { class: 'error', role: 'alert' });
 
+  let saving = false; // 保存ボタンの二重押しで二重登録しない
   const save = async (e) => {
     e.preventDefault();
+    if (saving) return;
+    saving = true;
+    const submit = e.currentTarget.querySelector('button[type=submit]');
+    submit.disabled = true;
     error.textContent = '';
     try {
-      const t = createTasting({ ...(existing ?? {}), drinkId: drink.id, ...fields.values() });
+      const t = createTasting({ ...(existing ?? {}), drinkId: drink.id, ...(await fields.values()) });
       await putTasting(ctx.db, t);
       ctx.navigate(`#/drink/${drink.id}`);
     } catch (err) {
       error.textContent = err.message;
+    } finally {
+      saving = false;
+      submit.disabled = false;
     }
   };
 

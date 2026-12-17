@@ -6,25 +6,34 @@ export const RICH_ACID_COEF = 1.18;
 
 const NUM = '[+-]?\\d+(?:\\.\\d+)?';
 
-// 全角→半角、各種マイナス記号と「▲」を '-' に、範囲記号を '~' にそろえる
+// ラベルと数値の間に入りうるもの: 空白・区切り記号・閉じ括弧・「(SMV)」のような短い注記
+const SEP = '(?:[\\s:=は】」』\\])/・]|\\([^)]{0,10}\\))*';
+
+// 全角→半角、各種マイナス記号と「▲」を '-' に、数字の前の「ー」も '-' に、「±」は外し、範囲記号を '~' にそろえる
 function normalizeText(text) {
   return String(text ?? '')
     .normalize('NFKC')
     .replace(/[−‐‑–—▲△]/g, '-')
+    .replace(/ー(?=\d)/g, '-')
+    .replace(/±/g, '')
     .replace(/[〜~]/g, '~');
 }
 
+const round3 = (v) => Math.round(v * 1000) / 1000;
+
 function readNumber(text, labelPattern) {
-  const re = new RegExp(`${labelPattern}[\\s:=は]*(${NUM})(?:\\s*~\\s*(${NUM}))?`);
+  const re = new RegExp(`${labelPattern}${SEP}約?(${NUM})(?:\\s*~\\s*約?(${NUM}))?`);
   const m = text.match(re);
   if (!m) return null;
   const a = Number(m[1]);
-  const value = m[2] !== undefined ? (a + Number(m[2])) / 2 : a;
-  return Math.round(value * 1000) / 1000;
+  return round3(m[2] !== undefined ? (a + Number(m[2])) / 2 : a);
 }
 
 export function parseSakeNumbers(text) {
   const t = normalizeText(text);
+  // 「日本酒度／酸度：+3／1.4」のようにまとめて書く形
+  const combined = t.match(new RegExp(`日本酒度\\s*[/・]\\s*酸度${SEP}約?(${NUM})\\s*[/・]\\s*約?(${NUM})`));
+  if (combined) return { smv: round3(Number(combined[1])), acidity: round3(Number(combined[2])) };
   return {
     smv: readNumber(t, '日本酒度'),
     acidity: readNumber(t, '(?<!アミノ)酸度'),

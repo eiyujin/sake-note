@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { serializeBackup, parseBackup, mergeBackup, needsBackupReminder } from '../js/backup.js';
+import { serializeBackup, parseBackup, mergeBackup, needsBackupReminder, backupFile } from '../js/backup.js';
 import { openDb, putDrink, putTasting, getAllData } from '../js/db.js';
 import { createDrink, createTasting } from '../js/model.js';
 
@@ -70,6 +70,13 @@ test('merging a partly overlapping backup adds only new records and keeps links'
   const ids = new Set(all.drinks.map((d) => d.id));
   assert.ok(all.tastings.every((t) => ids.has(t.drinkId)));
   assert.equal(all.tastings.length, 3);
+});
+
+test('backupFile makes a text/plain .txt file that Android share accepts', async () => {
+  const file = backupFile('{"app":"osake-log"}', new Date(2026, 11, 7));
+  assert.equal(file.name, 'osake-log-20261207.txt');
+  assert.equal(file.type, 'text/plain');
+  assert.equal(await file.text(), '{"app":"osake-log"}');
 });
 
 test('needsBackupReminder', () => {
